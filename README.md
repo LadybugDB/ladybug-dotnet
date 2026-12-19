@@ -4,7 +4,7 @@ Official C# binding for the [Ladybug](https://github.com/ladybugdb/ladybug) embe
 It wraps the native Ladybug C API via P/Invoke and ships prebuilt native libraries for supported
 platforms, so you can run Cypher queries against an embedded graph database directly from .NET.
 
-> Current package family: `0.19.1`, built against the Ladybug `v0.19.1` engine.
+> Current package family: `0.22.3`, built against the Ladybug `v0.22.3` engine.
 
 ## Target frameworks
 
@@ -32,9 +32,23 @@ dotnet add package LadybugDB
 dotnet add package LadybugDB.Native.win-x64
 ```
 
-Available native packages: `LadybugDB.Native.win-x64`, `LadybugDB.Native.linux-x64`,
-`LadybugDB.Native.linux-arm64`, `LadybugDB.Native.osx-x64`, `LadybugDB.Native.osx-arm64`. The
-`LadybugDB.Native` meta-package depends on all of them.
+Available native packages: `LadybugDB.Native.win-x64`, `LadybugDB.Native.win-arm64`,
+`LadybugDB.Native.linux-x64`, `LadybugDB.Native.linux-arm64`, `LadybugDB.Native.osx-x64`,
+`LadybugDB.Native.osx-arm64`. The `LadybugDB.Native` meta-package depends on all of them.
+
+### Runtime requirements
+
+The native engine links OpenSSL 3 dynamically and the native packages do not bundle it, so it must be
+installed on the machine that runs your app:
+
+- **Windows:** `libssl-3-x64.dll` and `libcrypto-3-x64.dll` (`-arm64` on ARM64) on the DLL search path,
+  for example from an OpenSSL 3 installer or copied next to your executable, plus the Microsoft Visual
+  C++ Redistributable.
+- **Linux:** the distribution's OpenSSL 3 package (`libssl.so.3`, `libcrypto.so.3`).
+- **macOS:** Homebrew's `openssl@3`.
+
+When one of these is missing, the first database call throws `DllNotFoundException` for `lbug_shared`
+"or one of its dependencies".
 
 ## Quick start
 
@@ -84,8 +98,8 @@ project under [`cake/`](cake) (run it with the `build.ps1` / `build.sh` bootstra
 
 All packages in the family share one version. The first three numeric segments track the upstream engine
 release, and the optional fourth segment is the .NET package revision for binding-only releases. For
-example, package `0.19.1` wraps the Ladybug `v0.19.1` engine; a future binding-only fix over the same
-engine would be `0.19.1.1`. Prerelease suffixes are reserved for preview builds.
+example, package `0.22.3` wraps the Ladybug `v0.22.3` engine; a future binding-only fix over the same
+engine would be `0.22.3.1`. Prerelease suffixes are reserved for preview builds.
 
 The package version is defined once in `version.txt` at the repo root. Override it with
 `--package-version <v>` (the release workflow uses the git tag). The engine release defaults to the first

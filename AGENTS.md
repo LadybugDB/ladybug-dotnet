@@ -65,8 +65,9 @@ function in **both**.
 `Interop/NativeTypes.cs`.
 - **C `bool` is 1 byte** → `byte` in structs, `[return: MarshalAs(UnmanagedType.U1)] bool` on
 returns. Never the default 4-byte .NET `bool`.
-- `**lbug_system_config` is 56 bytes** — always include the macOS-only trailing `thread_qos` so the
-by-value struct matches the native ABI on every platform.
+- `**lbug_system_config` is 72 bytes managed** — always include the macOS-only trailing `thread_qos`.
+That is the exact native size on macOS; elsewhere the native struct is 64 bytes and the extra tail is
+never touched, because every shipped ABI passes/returns a struct this large through caller-owned memory.
 - **Memory ownership:** `char`* returns are declared `IntPtr`, copied to a managed string, then freed
 via `lbug_destroy_string` (`Native.TakeString`); blobs via `lbug_destroy_blob`. The
 `_is_owned_by_cpp` flag on result/tuple/value structs governs disposal — don't free what C owns.
@@ -93,7 +94,7 @@ The binding ships as a **family** of packages, not one fat package: the managed-
 `LadybugDB.Native.<rid>` per RID (carrying just `runtimes/<rid>/native/*` + an empty `_._` lib marker),
 and the `LadybugDB.Native` meta-package that depends on all of them. Consumers reference `LadybugDB`
 plus a native package (the meta for all platforms, or a single RID for a slim app). Shipped RIDs:
-win-x64, linux-x64, linux-arm64, osx-x64, osx-arm64.
+win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, osx-arm64.
 
 A **Cake Frosting** build project under `cake/` drives everything (don't hand-run `dotnet pack`):
 
@@ -111,7 +112,7 @@ A **Cake Frosting** build project under `cake/` drives everything (don't hand-ru
 - `VerifyPackages` asserts the managed assemblies, every per-RID payload, and the meta's dependency set.
 
 The release pipeline (`.github/workflows/release.yml`, tag `v*`) runs `--target Test` (linux-x64 gate
-against the real engine) then `--target Pack`, and publishes all 7 packages via OIDC. The engine release
+against the real engine) then `--target Pack`, and publishes all 8 packages via OIDC. The engine release
 the natives come from defaults to the first three numeric segments of the package version (`version.txt`,
 or the `v*` tag on release). Details + release checklist live in `MAINTAINING.md`.
 
