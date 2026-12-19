@@ -18,7 +18,7 @@ dotnet run
 Expected output:
 
 ```
-LadybugDB 0.22.3 (storage v49)
+LadybugDB 0.23.1 (storage v53)
 
 name | age
 Alice is 25 years old
