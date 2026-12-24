@@ -115,8 +115,8 @@ $engine = $env:LADYBUG_ENGINE_REPO
 if (-not $engine -or -not (Test-Path (Join-Path $engine 'src/include/c_api/lbug.h'))) {
     throw 'Set LADYBUG_ENGINE_REPO to a LadybugDB/ladybug checkout.'
 }
-$old = 'v0.22.3'
-$new = 'v0.23.1'
+$old = 'v0.23.1'
+$new = 'v0.24.1'
 
 git -C $engine fetch origin --tags --prune
 gh release view $new --repo LadybugDB/ladybug
