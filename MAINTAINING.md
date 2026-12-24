@@ -16,6 +16,7 @@ Main areas:
 - `test/LadybugDB.Tests/` - ABI guards and native round-trip tests.
 - `cake/` - Cake Frosting build, test, native download, pack, and verification pipeline.
 - `examples/` - runnable package-consumer examples.
+- `CHANGELOG.md` - release notes, one section per version.
 - `lib/runtimes/<rid>/native/` - locally staged native libraries; gitignored.
 - `artifacts/` - generated NuGet packages; gitignored.
 - `download/` - cached upstream native release assets; gitignored.
@@ -50,6 +51,9 @@ tag from the first three numeric package-version segments unless explicitly over
 
 ## Build, Test, Pack
 
+The test suite runs on .NET 10 and .NET 11, so you need the .NET 11 SDK and the .NET 10 runtime. The
+packages themselves target `net10.0` and `netstandard2.0`.
+
 From the repository root:
 
 ```powershell
@@ -79,7 +83,8 @@ On non-Windows shells:
 ```
 
 `Pack` downloads prebuilt native assets from `LadybugDB/ladybug` releases when they are not already staged
-under `lib/runtimes/<rid>/native/`, then verifies package contents.
+under `lib/runtimes/<rid>/native/`, then verifies package contents. It also writes the version's
+`CHANGELOG.md` section to `artifacts/release-notes.md`, and fails when there is none.
 
 ## Local Native Build
 
@@ -145,8 +150,8 @@ $missing = @($required | Where-Object { $_ -notin $assets })
 if ($missing.Count -ne 0) { throw "Missing release assets: $($missing -join ', ')" }
 ```
 
-Set `version.txt` to the exact stable package version, update active version references in the README
-and examples, then validate the real native and the full package family:
+Set `version.txt` to the exact stable package version, add its `CHANGELOG.md` section, update active
+version references in the README and examples, then validate the real native and the full package family:
 
 ```powershell
 .\build.ps1 --target Test --engine-version $new
@@ -161,12 +166,17 @@ native packages, and the native meta-package. Merge through CI before creating a
 
 1. Follow **Adopting an Upstream Engine Release** when the first three version segments change.
 2. Update `version.txt`; for a binding-only release, increment only the optional fourth segment.
+   Add a `## <version>` section to `CHANGELOG.md`. Keep every paragraph and bullet on one line, because
+   GitHub shows line breaks in release notes as they are.
 3. Run Cake `Test` and `Pack` against the intended engine tag.
 4. Merge through CI.
-5. Tag the merged package version and push that tag; the tag-triggered workflow publishes.
+5. Tag the merged package version and push that tag; the tag-triggered workflow publishes the packages
+   and then posts the GitHub release.
 
 The release workflow gates on linux-x64 against the real engine, packs the full package family, verifies
-contents, and publishes all packages to NuGet through trusted publishing.
+contents, and publishes all packages to NuGet through trusted publishing. The GitHub release it then
+posts holds the version's `CHANGELOG.md` section and the pull requests merged since the previous tag. A
+prerelease uses the section of the version it leads up to.
 
 The nuget.org trusted-publishing policy should be owned by the LadybugDB organization. Policies apply
 to every package owned by the selected owner, so package-family members do not need separate policies.

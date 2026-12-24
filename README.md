@@ -8,7 +8,8 @@ platforms, so you can run Cypher queries against an embedded graph database dire
 
 ## Target frameworks
 
-- `net10.0` (primary, AOT/trim friendly, source-generated `LibraryImport`)
+- `net10.0` (primary, AOT/trim friendly, source-generated `LibraryImport`); .NET 11 apps use it too, and
+  the test suite runs on both
 - `netstandard2.0` (broad reach, including .NET Framework)
 
 ## Installation
