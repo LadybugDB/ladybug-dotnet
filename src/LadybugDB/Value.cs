@@ -109,7 +109,8 @@ public sealed class Value : IDisposable
                 return FromTicks(tsSec.Value * TimeSpan.TicksPerSecond);
             case DataTypeId.TimestampNs:
                 EnsureSuccess(Native.ValueGetTimestampNs(ref _handle, out LbugTimestamp tsNs), typeId);
-                return FromTicks(tsNs.Value / 100L);
+                // Rounds down to 100 ns ticks for pre-1970 values too, as the engine's own casts do.
+                return FromTicks(tsNs.Value / 100L - (tsNs.Value % 100L < 0 ? 1 : 0));
             case DataTypeId.TimestampTz:
                 EnsureSuccess(Native.ValueGetTimestampTz(ref _handle, out LbugTimestamp tsTz), typeId);
                 return new DateTimeOffset(FromTicks(tsTz.Value * 10L));

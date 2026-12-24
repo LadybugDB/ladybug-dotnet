@@ -61,6 +61,19 @@ public sealed class TypeMappingTests
     }
 
     [SkippableFact]
+    public void Nanosecond_timestamp_before_1970_rounds_down()
+    {
+        Skip.IfNot(TestEnvironment.NativeAvailable, "Native Ladybug library is not available.");
+
+        using var db = new Database();
+        using var conn = new Connection(db);
+
+        using QueryResult result = conn.Query("RETURN CAST('1969-12-31 23:59:59.999999999' AS TIMESTAMP_NS)");
+
+        Assert.Equal(DateTime.UnixEpoch.AddTicks(-1), result.Rows().Single()[0]);
+    }
+
+    [SkippableFact]
     public void List_literal_maps_to_object_array()
     {
         Skip.IfNot(TestEnvironment.NativeAvailable, "Native Ladybug library is not available.");

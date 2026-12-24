@@ -29,7 +29,10 @@ public sealed class SystemConfig
     /// <summary>WAL size (bytes) that triggers an automatic checkpoint.</summary>
     public ulong? CheckpointThreshold { get; set; }
 
-    /// <summary>Throw if replaying the write-ahead log fails on startup.</summary>
+    /// <summary>
+    /// Refuse to open the database on any failure to replay the write-ahead log. When
+    /// <see langword="false"/>, the engine drops a torn tail left by a crash and still refuses other damage.
+    /// </summary>
     public bool? ThrowOnWalReplayFailure { get; set; }
 
     /// <summary>Whether page checksums are enabled.</summary>

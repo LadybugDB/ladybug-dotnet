@@ -164,6 +164,40 @@ public sealed class PreparedStatementTests
     }
 
     [SkippableFact]
+    public void Timestamps_before_1970_round_down_like_engine_casts()
+    {
+        Skip.IfNot(TestEnvironment.NativeAvailable, "Native Ladybug library is not available.");
+
+        using var db = new Database();
+        using var conn = new Connection(db);
+
+        // 100 ns before the epoch: finer than the microseconds a TIMESTAMP stores.
+        DateTime value = DateTime.UnixEpoch.AddTicks(-1);
+        var parameters = new Dictionary<string, object?>
+        {
+            ["ts"] = value,
+            ["tz"] = new DateTimeOffset(value),
+            ["tsList"] = new[] { value },
+            ["tzList"] = new[] { new DateTimeOffset(value) }
+        };
+        using QueryResult result = conn.Execute(
+            """
+            RETURN CAST(CAST('1969-12-31 23:59:59.9999999' AS TIMESTAMP_NS) AS TIMESTAMP),
+                $ts, $tz, $tsList, $tzList
+            """,
+            parameters);
+
+        object?[] row = result.Rows().Single();
+        DateTime expected = DateTime.UnixEpoch.AddTicks(-10);
+
+        Assert.Equal(expected, row[0]);
+        Assert.Equal(expected, row[1]);
+        Assert.Equal(new DateTimeOffset(expected), row[2]);
+        Assert.Equal(new object?[] { expected }, Assert.IsType<object?[]>(row[3]));
+        Assert.Equal(new object?[] { new DateTimeOffset(expected) }, Assert.IsType<object?[]>(row[4]));
+    }
+
+    [SkippableFact]
     public void Prepare_failure_throws_query_exception()
     {
         Skip.IfNot(TestEnvironment.NativeAvailable, "Native Ladybug library is not available.");
