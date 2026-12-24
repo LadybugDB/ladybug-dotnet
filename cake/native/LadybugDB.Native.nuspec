@@ -14,7 +14,7 @@
 
     <!-- legal -->
     <license type="expression">MIT</license>
-    <authors>LadybugDB</authors>
+    <authors>LadybugDB Contributors</authors>
     <owners>LadybugDB</owners>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <copyright>Copyright (c) LadybugDB</copyright>

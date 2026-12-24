@@ -2,7 +2,7 @@
 
   <!-- Shared NuGet metadata for the native runtime packages produced by the build pipeline. -->
   <PropertyGroup>
-    <Authors>LadybugDB</Authors>
+    <Authors>LadybugDB Contributors</Authors>
     <Company>LadybugDB</Company>
     <Product>Ladybug</Product>
     <Copyright>Copyright (c) LadybugDB</Copyright>

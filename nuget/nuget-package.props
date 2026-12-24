@@ -5,7 +5,7 @@
     <!-- Single source of truth: version.txt at the binding root (e.g. 0.17.0.1). The cake/
          pipeline reads the same file; this default only applies to a direct `dotnet pack`. -->
     <Version Condition="'$(Version)' == ''">$([System.IO.File]::ReadAllText('$(CSharpDir)version.txt').Trim())</Version>
-    <Authors>LadybugDB</Authors>
+    <Authors>LadybugDB Contributors</Authors>
     <Company>LadybugDB</Company>
     <Product>Ladybug</Product>
     <PackageId>LadybugDB</PackageId>
