@@ -50,6 +50,9 @@ tag from the first three numeric package-version segments unless explicitly over
 
 ## Build, Test, Pack
 
+The test suite runs on .NET 10 and .NET 11, so you need the .NET 11 SDK and the .NET 10 runtime. The
+packages themselves target `net10.0` and `netstandard2.0`.
+
 From the repository root:
 
 ```powershell

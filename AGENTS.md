@@ -47,6 +47,7 @@ manual CMake recipe (other OSes, flags, the `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`
 
 ## Tests
 
+- The suite runs on `net10.0` and `net11.0`; the packages target `net10.0` and `netstandard2.0`.
 - Round-trip/interop tests (`SmokeTests`, `TypeMappingTests`, `PreparedStatementTests`) need the
 native lib and **skip** (not fail) when it is absent. Stage a native lib first to exercise them.
 - ABI guard tests (`StructLayoutTests`) assert every cross-boundary struct's size/offsets and run
