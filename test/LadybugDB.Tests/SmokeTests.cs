@@ -106,6 +106,16 @@ public sealed class SmokeTests
     }
 
     [SkippableFact]
+    public void Failed_open_throws_native_message()
+    {
+        Skip.IfNot(TestEnvironment.NativeAvailable, "Native Ladybug library is not available.");
+
+        LadybugException ex = Assert.Throws<LadybugException>(() => new Database(Path.GetTempPath()));
+
+        Assert.Contains("cannot be a directory", ex.Message);
+    }
+
+    [SkippableFact]
     public void Failed_query_throws_with_message()
     {
         Skip.IfNot(TestEnvironment.NativeAvailable, "Native Ladybug library is not available.");

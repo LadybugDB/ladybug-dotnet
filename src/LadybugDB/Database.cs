@@ -18,6 +18,7 @@ public sealed class Database : IDisposable
     /// Filesystem path to the database. Use an empty string for an in-memory database.
     /// </param>
     /// <param name="config">Optional runtime configuration; native defaults are used when omitted.</param>
+    /// <exception cref="LadybugException">Thrown with the engine's reason when the database cannot be opened.</exception>
     public Database(string databasePath = "", SystemConfig? config = null)
     {
         if (databasePath is null)
@@ -30,7 +31,7 @@ public sealed class Database : IDisposable
         if (state != LbugState.Success)
         {
             throw new LadybugException(
-                $"Failed to open Ladybug database at '{databasePath}'.");
+                $"Failed to open Ladybug database at '{databasePath}': {Native.GetLastError()}");
         }
     }
 
