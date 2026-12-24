@@ -13,7 +13,7 @@ namespace LadybugDB;
 /// </summary>
 public sealed class PreparedStatement : IDisposable
 {
-    private static readonly long UnixEpochTicks = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).Ticks;
+    private static readonly long UnixEpochMicros = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).Ticks / 10L;
 
     private readonly Connection _connection;
     private LbugPreparedStatement _handle;
@@ -95,16 +95,10 @@ public sealed class PreparedStatement : IDisposable
     }
 
     public PreparedStatement Bind(string name, DateTime value)
-    {
-        long micros = (ToUtcTicks(value) - UnixEpochTicks) / 10L;
-        return Do(name, Native.PreparedStatementBindTimestamp(ref _handle, Name(name), new LbugTimestamp { Value = micros }));
-    }
+        => Do(name, Native.PreparedStatementBindTimestamp(ref _handle, Name(name), new LbugTimestamp { Value = ToEpochMicros(value) }));
 
     public PreparedStatement Bind(string name, DateTimeOffset value)
-    {
-        long micros = (value.UtcDateTime.Ticks - UnixEpochTicks) / 10L;
-        return Do(name, Native.PreparedStatementBindTimestampTz(ref _handle, Name(name), new LbugTimestamp { Value = micros }));
-    }
+        => Do(name, Native.PreparedStatementBindTimestampTz(ref _handle, Name(name), new LbugTimestamp { Value = ToEpochMicros(value.UtcDateTime) }));
 
     public PreparedStatement Bind(string name, Interval value)
         => Do(name, Native.PreparedStatementBindInterval(ref _handle, Name(name), new LbugInterval { Months = value.Months, Days = value.Days, Micros = value.Micros }));
@@ -177,10 +171,13 @@ public sealed class PreparedStatement : IDisposable
         return name ?? throw new ArgumentNullException(nameof(name));
     }
 
-    private static long ToUtcTicks(DateTime value)
-        => value.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(value, DateTimeKind.Utc).Ticks
-            : value.ToUniversalTime().Ticks;
+    // Ticks count from year 1 and are never negative, so dividing before subtracting the epoch rounds
+    // down for pre-1970 values too, as the engine's own casts do.
+    private static long ToEpochMicros(DateTime value)
+    {
+        DateTime utc = value.Kind == DateTimeKind.Unspecified ? value : value.ToUniversalTime();
+        return utc.Ticks / 10L - UnixEpochMicros;
+    }
 
     private static IntPtr CreateNativeValue(object? value)
     {
@@ -201,8 +198,8 @@ public sealed class PreparedStatement : IDisposable
             string v => Native.ValueCreateString(v),
             Guid v => Native.ValueCreateString(v.ToString()),
             byte[] v => Native.ValueCreateBlob(v, (ulong)v.Length),
-            DateTimeOffset v => Native.ValueCreateTimestampTz(new LbugTimestamp { Value = (v.UtcDateTime.Ticks - UnixEpochTicks) / 10L }),
-            DateTime v => Native.ValueCreateTimestamp(new LbugTimestamp { Value = (ToUtcTicks(v) - UnixEpochTicks) / 10L }),
+            DateTimeOffset v => Native.ValueCreateTimestampTz(new LbugTimestamp { Value = ToEpochMicros(v.UtcDateTime) }),
+            DateTime v => Native.ValueCreateTimestamp(new LbugTimestamp { Value = ToEpochMicros(v) }),
             Interval v => Native.ValueCreateInterval(new LbugInterval { Months = v.Months, Days = v.Days, Micros = v.Micros }),
 #if NET7_0_OR_GREATER
             DateOnly v => Native.ValueCreateDate(new LbugDate { Days = v.DayNumber - new DateOnly(1970, 1, 1).DayNumber }),
