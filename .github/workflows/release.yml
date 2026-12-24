@@ -9,7 +9,8 @@ name: Release
 # three numeric segments of the package version (the git tag, or version.txt for manual runs).
 #
 # Triggers:
-#   - push a tag like `v0.1.0`     -> build, test, pack, and PUBLISH all packages to nuget.org
+#   - push a tag like `v0.1.0`     -> build, test, pack, PUBLISH all packages to nuget.org, and post a
+#                                     GitHub release with the version's CHANGELOG.md section
 #   - manual `workflow_dispatch`   -> build, test, and pack only (artifact uploaded; no publish)
 #
 # One-time setup required before publishing (see MAINTAINING.md):
@@ -106,6 +107,7 @@ jobs:
           path: |
             artifacts/*.nupkg
             artifacts/*.snupkg
+            artifacts/release-notes.md
           if-no-files-found: error
 
   # Publish every package to nuget.org with trusted publishing. Only runs for v* tags.
@@ -142,3 +144,30 @@ jobs:
           --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
+
+  # Post the GitHub release: the version's CHANGELOG.md section, then the pull requests merged since the
+  # previous tag. Runs once the packages are on nuget.org. Only runs for v* tags.
+  github-release:
+    needs: publish
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # required to create the release
+    steps:
+      - name: Download packed artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: nuget-packages
+          path: artifacts
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >
+          gh release create "$GITHUB_REF_NAME"
+          --verify-tag
+          --title "$GITHUB_REF_NAME"
+          --notes-file artifacts/release-notes.md
+          --generate-notes
+          --prerelease=${{ contains(github.ref_name, '-') }}

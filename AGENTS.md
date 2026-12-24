@@ -113,7 +113,8 @@ A **Cake Frosting** build project under `cake/` drives everything (don't hand-ru
 - `VerifyPackages` asserts the managed assemblies, every per-RID payload, and the meta's dependency set.
 
 The release pipeline (`.github/workflows/release.yml`, tag `v*`) runs `--target Test` (linux-x64 gate
-against the real engine) then `--target Pack`, and publishes all 8 packages via OIDC. The engine release
+against the real engine) then `--target Pack`, publishes all 8 packages via OIDC, and posts a GitHub
+release with the version's `CHANGELOG.md` section (`Pack` fails when it is missing). The engine release
 the natives come from defaults to the first three numeric segments of the package version (`version.txt`,
 or the `v*` tag on release). Details + release checklist live in `MAINTAINING.md`.
 

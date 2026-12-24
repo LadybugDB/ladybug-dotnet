@@ -4,6 +4,7 @@ using Cake.Common.Tools.DotNet.Build;
 using Cake.Common.Tools.DotNet.MSBuild;
 using Cake.Common.Tools.DotNet.Pack;
 using Cake.Common.Tools.DotNet.Test;
+using Cake.Core;
 using Cake.Core.Diagnostics;
 using Cake.Frosting;
 
@@ -184,7 +185,38 @@ public sealed class PackNativeMetaTask : FrostingTask<BuildContext>
     }
 }
 
-/// <summary>Aggregate: produce and validate the full package family (managed + per-RID native + meta).</summary>
+/// <summary>
+/// Writes the version's CHANGELOG.md section to artifacts/release-notes.md, which the release workflow
+/// posts as the GitHub release. Fails without a section, so no version ships without notes.
+/// </summary>
+[TaskName("ReleaseNotes")]
+public sealed class ReleaseNotesTask : FrostingTask<BuildContext>
+{
+    public override void Run(BuildContext context)
+    {
+        // A prerelease (0.25.0-preview.1) uses the notes of the version it leads up to.
+        string version = BuildContext.StripVersionSuffixes(context.Version);
+        IEnumerable<string> section = File.ReadLines(Path.Combine(context.Root, "CHANGELOG.md"))
+            .SkipWhile(line => line != $"## {version}")
+            .Skip(1)
+            .TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal));
+
+        string notes = string.Join('\n', section).Trim();
+        if (notes.Length == 0)
+        {
+            throw new CakeException($"CHANGELOG.md has no notes for {version}: add a '## {version}' section.");
+        }
+
+        string[] ids = ["LadybugDB", "LadybugDB.Native"];
+        string packages = string.Join(" and ", ids.Select(id => $"[{id}](https://www.nuget.org/packages/{id}/{context.Version})"));
+
+        context.EnsureDirectoryExists(context.ArtifactsDir);
+        File.WriteAllText(Path.Combine(context.ArtifactsDir, "release-notes.md"), $"{notes}\n\nOn NuGet: {packages}\n");
+    }
+}
+
+/// <summary>Aggregate: produce and validate the full package family (managed + per-RID native + meta) and its release notes.</summary>
 [TaskName("Pack")]
+[IsDependentOn(typeof(ReleaseNotesTask))]
 [IsDependentOn(typeof(VerifyPackagesTask))]
 public sealed class PackTask : FrostingTask<BuildContext>;

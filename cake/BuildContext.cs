@@ -246,7 +246,7 @@ public sealed class BuildContext : FrostingContext
         return string.Join(".", parts.Take(3));
     }
 
-    private static string StripVersionSuffixes(string version)
+    internal static string StripVersionSuffixes(string version)
     {
         int dash = version.IndexOf('-');
         int plus = version.IndexOf('+');
